@@ -50,6 +50,14 @@ request of the app.
 `database: {postgres: {}}` in `deploy/values.yaml` makes one. What the code needs is a diff in
 [docs/database.md](docs/database.md): `git apply docs/database.md`.
 
+## Traces
+
+Every request but the probes has a span, and its lines in the log have the `trace_id`. The platform says where spans go
+(`OTEL_EXPORTER_OTLP_ENDPOINT`); without that, as on a laptop, there are none. `Traces.java` makes them.
+When the app calls another one, hand the trace on, as
+[a demo app](https://github.com/bnidp/demo-apps/blob/main/apps/orders/src/main/java/service/Traces.java) does. It also has spans for queries.
+[Traces on the platform](https://github.com/bnidp/platform/blob/main/docs/contracts.md#traces).
+
 ## Resources
 
 The request is the limit. It fits this template, not your app: measure, then set it. The heap may take half of it

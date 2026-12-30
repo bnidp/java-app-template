@@ -19,33 +19,34 @@ Written for the template as it was; when the app has changed, read the diff inst
 
 ```diff
 diff --git a/Containerfile b/Containerfile
-index 28c19a8..98161db 100644
+index 758c5d2..6c81498 100644
 --- a/Containerfile
 +++ b/Containerfile
-@@ -23,6 +23,7 @@ RUN --network=none java -Djarmode=tools -jar /src/build/libs/app.jar extract --d
+@@ -24,6 +24,7 @@ RUN --network=none java -Djarmode=tools -jar /src/build/libs/app.jar extract --d
  # Starts the app until its beans exist, before it listens or needs another system, and keeps the classes it loaded
  # and linked: the start then takes two thirds of the time. The cache fits this JVM, collector and these jars only.
  RUN --network=none PORT=8080 METRICS_PORT=9090 LOG_LEVEL=error SHUTDOWN_DELAY_SECS=0 REQUEST_TIMEOUT_SECS=20 \
 +    DATABASE_URL=postgresql://nobody:nothing@localhost:5432/none \
+     OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost OTEL_METRICS_EXPORTER=none OTEL_LOGS_EXPORTER=none \
      /runtime/bin/java -XX:AOTCacheOutput=app.aot -Xlog:aot=error -XX:+UseSerialGC -Dspring.context.exit=onRefresh -jar app.jar
  
- # distroless with the C library: no shell, no package manager; CA certificates and time zones; user 65532.
 diff --git a/build.gradle.kts b/build.gradle.kts
-index 5f6ec4b..060a2f2 100644
+index ae518ff..2716333 100644
 --- a/build.gradle.kts
 +++ b/build.gradle.kts
-@@ -23,8 +23,10 @@ repositories { mavenCentral() }
+@@ -23,9 +23,11 @@ repositories { mavenCentral() }
  dependencies {
      implementation(platform(SpringBootPlugin.BOM_COORDINATES))
      implementation("org.springframework.boot:spring-boot-starter-actuator")
 +    implementation("org.springframework.boot:spring-boot-starter-jdbc")
      implementation("org.springframework.boot:spring-boot-starter-webmvc")
+     implementation("io.opentelemetry:opentelemetry-sdk-extension-autoconfigure")
      runtimeOnly("io.micrometer:micrometer-registry-prometheus")
 +    runtimeOnly("org.postgresql:postgresql")
- 
-     testImplementation("org.springframework.boot:spring-boot-starter-test")
-     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-@@ -56,6 +58,8 @@ tasks.register("downloadDependencies") {
+     // With the HTTP client of the JDK instead of a second one.
+     runtimeOnly("io.opentelemetry:opentelemetry-exporter-otlp") {
+         exclude(module = "opentelemetry-exporter-sender-okhttp")
+@@ -62,6 +64,8 @@ tasks.register("downloadDependencies") {
  tasks.test {
      useJUnitPlatform()
      maxHeapSize = "256m"

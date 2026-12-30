@@ -5,6 +5,7 @@ import io.micrometer.core.instrument.Meter.MeterProvider;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tags;
 import io.micrometer.core.instrument.Timer;
+import io.opentelemetry.api.trace.Span;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -44,12 +45,14 @@ class Observe extends OncePerRequestFilter {
 
     private final Settings settings;
     private final Readiness readiness;
+    private final Traces traces;
     private final MeterProvider<Counter> requests;
     private final MeterProvider<Timer> duration;
 
-    Observe(Settings settings, Readiness readiness, MeterRegistry registry) {
+    Observe(Settings settings, Readiness readiness, Traces traces, MeterRegistry registry) {
         this.settings = settings;
         this.readiness = readiness;
+        this.traces = traces;
         // Prometheus gets them as http_requests_total and http_request_duration_seconds.
         requests = Counter.builder("http.requests")
                 .description("Answered requests.")
@@ -65,6 +68,13 @@ class Observe extends OncePerRequestFilter {
             throws ServletException, IOException {
         var start = System.nanoTime();
         MDC.put("request_id", requestId(request));
+        // A probe has none. Which route it is, is not known yet.
+        var span = PROBES.contains(request.getRequestURI())
+                ? Span.getInvalid()
+                : traces.startRequest(request, methodOf(request));
+        if (span.getSpanContext().isValid()) {
+            MDC.put("trace_id", span.getSpanContext().getTraceId());
+        }
         if (!readiness.isReady()) {
             // The connection ends with its answer, so that clients that keep theirs, like the gateway, are gone before
             // the listener is.
@@ -72,18 +82,20 @@ class Observe extends OncePerRequestFilter {
         }
         // What Tomcat answers when an exception comes this far.
         var status = HttpStatus.INTERNAL_SERVER_ERROR.value();
-        try (var deadline = new Deadline(settings.requestTimeout())) {
+        try (var _ = span.makeCurrent();
+                var deadline = new Deadline(settings.requestTimeout())) {
             request.setAttribute(Deadline.ATTRIBUTE, deadline);
             chain.doFilter(new LimitedBody(request), response);
             status = response.getStatus();
         } finally {
             observe(request, status, Duration.ofNanos(System.nanoTime() - start));
+            Traces.endRequest(span, methodOf(request), routeOf(request), status);
             MDC.clear();
         }
     }
 
     private void observe(HttpServletRequest request, int status, Duration taken) {
-        var method = METHODS.contains(request.getMethod()) ? request.getMethod() : "other";
+        var method = methodOf(request);
         var route = routeOf(request);
         var tags = Tags.of("method", method, "route", route, "status", Integer.toString(status));
         requests.withTags(tags).increment();
@@ -95,6 +107,11 @@ class Observe extends OncePerRequestFilter {
                 .addKeyValue("status", status)
                 .addKeyValue("seconds", taken.toNanos() / 1e9)
                 .log("request");
+    }
+
+    /** HTTP allows any word as a method. */
+    private static String methodOf(HttpServletRequest request) {
+        return METHODS.contains(request.getMethod()) ? request.getMethod() : "other";
     }
 
     /** The template, like /v1/notes/{id}, never the path: a client must not be able to make up label values. */
