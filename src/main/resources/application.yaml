@@ -1,0 +1,53 @@
+# What is the same everywhere. What differs comes from environment variables: see Settings.java.
+spring:
+  main:
+    banner-mode: off
+  threads:
+    virtual:
+      enabled: true
+  web:
+    resources:
+      add-mappings: false
+  mvc:
+    problemdetails:
+      enabled: false
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+      fail-on-trailing-tokens: true
+      fail-on-null-creator-properties: true
+
+server:
+  shutdown: graceful
+  error:
+    whitelabel:
+      enabled: false
+  tomcat:
+    # A client has this long to go on with its headers. For the body: Server.java.
+    connection-timeout: 5s
+    # Longer than the hour after which the gateway closes an idle connection. Whoever closes first can do so just when
+    # the other sends a request, which then fails. For the same reason a connection may have any number of requests.
+    keep-alive-timeout: 65m
+    max-keep-alive-requests: -1
+
+# Everything of the Actuator is off but /metrics, on METRICS_PORT only: the port http never serves it, so it is not
+# reachable through the Gateway.
+management:
+  endpoints:
+    access:
+      default: none
+    web:
+      base-path: /
+      discovery:
+        enabled: false
+      exposure:
+        include: prometheus
+      path-mapping:
+        prometheus: metrics
+  endpoint:
+    prometheus:
+      access: read-only
+  # Observe.java counts requests, under the names that apps in every language have.
+  metrics:
+    enable:
+      http.server.requests: false

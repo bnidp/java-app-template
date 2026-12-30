@@ -1,0 +1,8 @@
+# Everything is excluded; the Containerfile names what it copies.
+*
+!*.gradle.kts
+!gradle.properties
+!*.lockfile
+!gradle
+!gradlew
+!src/main

@@ -1,0 +1,12 @@
+<!-- Also before Spring starts, so that a missing setting is reported in JSON. The levels come from Main. -->
+<configuration>
+  <statusListener class="ch.qos.logback.core.status.NopStatusListener"/>
+  <appender name="stdout" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
+      <layout class="service.JsonLayout"/>
+    </encoder>
+  </appender>
+  <root level="warn">
+    <appender-ref ref="stdout"/>
+  </root>
+</configuration>

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+#MISE description="Write the lock files and the checksums again, after a change of build.gradle.kts or of the wrapper"
+set -euo pipefail
+
+# An empty cache: Gradle writes checksums only of what it reads, and leaves out what it knows already.
+GRADLE_USER_HOME=$(mktemp -d)
+export GRADLE_USER_HOME
+trap 'rm -rf "$GRADLE_USER_HOME"' EXIT
+rm -f gradle/verification-metadata.xml
+./gradlew --no-daemon --rerun-tasks --write-locks --write-verification-metadata sha256 build checkLicense downloadDependencies
