@@ -24,6 +24,7 @@ RUN --network=none java -Djarmode=tools -jar /src/build/libs/app.jar extract --d
 # Starts the app until its beans exist, before it listens or needs another system, and keeps the classes it loaded
 # and linked: the start then takes two thirds of the time. The cache fits this JVM, collector and these jars only.
 RUN --network=none PORT=8080 METRICS_PORT=9090 LOG_LEVEL=error SHUTDOWN_DELAY_SECS=0 REQUEST_TIMEOUT_SECS=20 \
+    OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost OTEL_METRICS_EXPORTER=none OTEL_LOGS_EXPORTER=none \
     /runtime/bin/java -XX:AOTCacheOutput=app.aot -Xlog:aot=error -XX:+UseSerialGC -Dspring.context.exit=onRefresh -jar app.jar
 
 # distroless with the C library: no shell, no package manager; CA certificates and time zones; user 65532.

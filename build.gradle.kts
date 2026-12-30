@@ -24,7 +24,13 @@ dependencies {
     implementation(platform(SpringBootPlugin.BOM_COORDINATES))
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
+    implementation("io.opentelemetry:opentelemetry-sdk-extension-autoconfigure")
     runtimeOnly("io.micrometer:micrometer-registry-prometheus")
+    // With the HTTP client of the JDK instead of a second one.
+    runtimeOnly("io.opentelemetry:opentelemetry-exporter-otlp") {
+        exclude(module = "opentelemetry-exporter-sender-okhttp")
+    }
+    runtimeOnly("io.opentelemetry:opentelemetry-exporter-sender-jdk")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
