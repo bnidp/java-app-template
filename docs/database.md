@@ -7,7 +7,7 @@ mise run lock
 
 This adds PostgreSQL to the app: the address from `DATABASE_URL` (or the file `DATABASE_URL_FILE` names), a
 bounded pool that is closed after the last request, and `app migrate`, which a hook runs before the pods of a
-release start. The platform makes the database because of `database: {postgres: {urlFile: true}}`.
+release start. The platform makes the database because of `database: {postgres: {}}`.
 
 `DataSource` is a bean: take it, or a `JdbcClient`, in the constructor of a class. A query ends with its request, which interrupts its thread; the connection is then replaced. Never log its address.
 The image is built without a database: no bean may use it before the app starts.
@@ -55,14 +55,14 @@ index 5f6ec4b..060a2f2 100644
  }
  
 diff --git a/deploy/values.yaml b/deploy/values.yaml
-index 02fbcd5..5b30d1f 100644
+index 02fbcd5..db86023 100644
 --- a/deploy/values.yaml
 +++ b/deploy/values.yaml
 @@ -1,5 +1,32 @@
  # Values of charts/app (bnidp/platform). The platform provides the image (tag and digest), the host and the
  # platform labels: they are not set here.
 +database:
-+  postgres: {urlFile: true}
++  postgres: {}
 +
 +hooks:
 +  # Before the pods of a release: a migration that fails stops it.
